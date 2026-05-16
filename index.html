@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Denial Puzzle Game</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #16213b;
+            --panel-soft: #1e2b4b;
+            --text: #f8fafc;
+            --muted: #cbd5e1;
+            --accent: #38bdf8;
+            --accent-2: #f59e0b;
+            --success: #34d399;
+            --line: #f97316;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent 28%),
+                radial-gradient(circle at bottom right, rgba(245, 158, 11, 0.18), transparent 24%),
+                var(--bg);
+            color: var(--text);
+            padding: 20px;
+        }
+
+        .page {
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            background: rgba(22, 33, 59, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 24px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .eyebrow {
+            color: var(--accent-2);
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            margin: 0 0 10px;
+            font-size: clamp(2rem, 4vw, 3rem);
+        }
+
+        .hero p {
+            margin: 0;
+            max-width: 760px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .topbar,
+        .lesson-picker,
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .topbar {
+            margin-top: 18px;
+        }
+
+        .lesson-picker {
+            margin-top: 20px;
+        }
+
+        .pill {
+            background: var(--panel-soft);
+            color: var(--text);
+            border-radius: 999px;
+            padding: 10px 14px;
+            font-size: 14px;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(22, 33, 59, 0.94);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 24px;
+            padding: 22px;
+        }
+
+        .board-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .board-shell {
+            position: relative;
+            width: 100%;
+            max-width: 620px;
+            aspect-ratio: 1 / 1;
+        }
+
+        .grid {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            gap: 6px;
+            padding: 10px;
+            background: #0b1227;
+            border: 2px solid var(--accent);
+            border-radius: 22px;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .cell {
+            background: var(--panel-soft);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: clamp(14px, 1.8vw, 24px);
+            color: var(--text);
+            transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+        }
+
+        .cell.active {
+            background: var(--accent);
+            color: #082f49;
+            transform: scale(0.98);
+        }
+
+        .cell.found {
+            background: rgba(52, 211, 153, 0.24);
+            color: #d1fae5;
+        }
+
+        .line-layer {
+            position: absolute;
+            inset: 10px;
+            pointer-events: none;
+        }
+
+        .line-layer line {
+            stroke: var(--line);
+            stroke-width: 8;
+            stroke-linecap: round;
+            opacity: 0.95;
+            filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.45));
+        }
+
+        .score {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: #bae6fd;
+        }
+
+        .instructions {
+            color: var(--muted);
+            line-height: 1.6;
+            margin-bottom: 18px;
+        }
+
+        .clues {
+            display: grid;
+            gap: 12px;
+        }
+
+        .clue {
+            background: #0b1227;
+            border-left: 4px solid var(--accent);
+            border-radius: 14px;
+            padding: 14px;
+        }
+
+        .clue.done {
+            border-left-color: var(--success);
+            opacity: 0.72;
+        }
+
+        .clue strong {
+            display: inline-block;
+            margin-bottom: 6px;
+        }
+
+        .hint {
+            color: #7dd3fc;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        button {
+            border: none;
+            border-radius: 999px;
+            padding: 12px 16px;
+            font: inherit;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: #082f49;
+            font-weight: 700;
+        }
+
+        button.secondary {
+            background: #334155;
+            color: var(--text);
+        }
+
+        button.lesson-btn {
+            background: #24324f;
+            color: var(--text);
+        }
+
+        button.lesson-btn.active {
+            background: var(--accent-2);
+            color: #1c1917;
+            font-weight: 700;
+        }
+
+        .message {
+            min-height: 24px;
+            margin-top: 16px;
+            color: #fde68a;
+            font-weight: 600;
+        }
+
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <section class="hero">
+            <div class="eyebrow" id="lesson-label">Choose a lesson</div>
+            <h1 id="game-title">Denial Puzzle Game</h1>
+            <p id="game-description">Pick a lesson, then drag across the correct answer in the puzzle. When you find a word, the game marks it and draws a line across it.</p>
+
+            <div class="lesson-picker" id="lesson-picker"></div>
+
+            <div class="topbar">
+                <div class="pill" id="topic-pill">Topic: Select a lesson to begin</div>
+                <div class="pill" id="score-text">Words Found: 0 / 0</div>
+            </div>
+        </section>
+
+        <main class="layout">
+            <section class="panel board-wrap">
+                <div class="board-shell">
+                    <div class="grid" id="grid"></div>
+                    <svg class="line-layer" id="line-layer" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+                </div>
+            </section>
+
+            <aside class="panel">
+                <div class="score" id="score-heading">Find all answers</div>
+                <div class="instructions">
+                    Click or drag from the first letter to the last letter of a hidden answer. The answer can go left to right, top to bottom, or diagonally.
+                </div>
+
+                <div class="clues" id="clues"></div>
+
+                <div class="controls">
+                    <button class="primary" id="reset-game">Reset Game</button>
+                    <button class="secondary" id="clear-selection">Clear Selection</button>
+                </div>
+
+                <div class="message" id="message"></div>
+            </aside>
+        </main>
+    </div>
+
+    <script>
+        const lessons = {
+            lesson1: {
+                label: "Lesson 1 of 3",
+                title: "Denial Classification Puzzle",
+                description: "Find the key answers from Classifying Denials and Choosing Response Pathways.",
+                topic: "Classifying Denials and Response Pathways",
+                grid: [
+                    ["S", "O", "F", "T", "Q", "M", "A", "L", "P", "R"],
+                    ["Y", "X", "N", "B", "H", "T", "P", "E", "A", "W"],
+                    ["C", "A", "R", "C", "I", "K", "D", "J", "V", "E"],
+                    ["L", "U", "M", "P", "A", "D", "G", "I", "O", "R"],
+                    ["P", "E", "H", "A", "R", "D", "N", "C", "Q", "T"],
+                    ["T", "Z", "C", "L", "S", "C", "O", "F", "M", "Y"],
+                    ["B", "R", "N", "P", "E", "A", "L", "Q", "H", "U"],
+                    ["D", "T", "M", "U", "A", "I", "R", "S", "E", "I"],
+                    ["K", "O", "C", "O", "1", "6", "P", "L", "N", "O"],
+                    ["G", "W", "R", "S", "T", "U", "V", "X", "Y", "Z"]
+                ],
+                words: [
+                    {
+                        word: "SOFT",
+                        start: [0, 0],
+                        end: [0, 3],
+                        clue: "A denial that can usually be corrected and resubmitted without challenging the payer.",
+                        hint: "4 letters"
+                    },
+                    {
+                        word: "HARD",
+                        start: [4, 2],
+                        end: [4, 5],
+                        clue: "A denial that usually requires appeal, justification, or challenging the payer's decision.",
+                        hint: "4 letters"
+                    },
+                    {
+                        word: "CARC",
+                        start: [2, 0],
+                        end: [2, 3],
+                        clue: "The code family that explains the reason for a claim adjustment.",
+                        hint: "4 letters"
+                    },
+                    {
+                        word: "APPEAL",
+                        start: [0, 6],
+                        end: [5, 6],
+                        clue: "The response pathway usually needed for a hard denial.",
+                        hint: "6 letters"
+                    },
+                    {
+                        word: "CO16",
+                        start: [8, 2],
+                        end: [8, 5],
+                        clue: "A common code for missing information or claim errors.",
+                        hint: "4 characters"
+                    }
+                ]
+            },
+            lesson2: {
+                label: "Lesson 2 of 3",
+                title: "Root Cause Analysis Puzzle",
+                description: "Find the key answers from Root Cause Analysis and Denial Data Management.",
+                topic: "Root Cause Analysis and Denial Data Management",
+                grid: [
+                    ["F", "R", "O", "N", "T", "E", "N", "D", "Q", "L", "M", "P"],
+                    ["A", "Y", "U", "B", "C", "R", "S", "T", "K", "W", "H", "D"],
+                    ["V", "C", "L", "I", "N", "I", "C", "A", "L", "X", "R", "O"],
+                    ["J", "N", "B", "P", "Y", "L", "M", "Q", "S", "E", "U", "T"],
+                    ["H", "T", "A", "C", "O", "D", "I", "N", "G", "F", "K", "A"],
+                    ["R", "L", "W", "E", "A", "S", "D", "P", "N", "I", "C", "M"],
+                    ["P", "R", "O", "C", "E", "S", "S", "Y", "B", "G", "E", "J"],
+                    ["L", "H", "V", "R", "Q", "I", "N", "A", "O", "T", "R", "S"],
+                    ["T", "M", "T", "R", "A", "C", "K", "E", "R", "L", "I", "N"],
+                    ["S", "O", "P", "W", "U", "H", "L", "C", "D", "A", "B", "E"],
+                    ["E", "X", "Q", "A", "T", "N", "R", "P", "Y", "M", "O", "T"],
+                    ["G", "K", "J", "L", "U", "S", "V", "E", "C", "O", "D", "E"]
+                ],
+                words: [
+                    {
+                        word: "FRONTEND",
+                        start: [0, 0],
+                        end: [0, 7],
+                        clue: "Root cause category for errors during scheduling, registration, eligibility, or referrals.",
+                        hint: "8 letters"
+                    },
+                    {
+                        word: "CLINICAL",
+                        start: [2, 1],
+                        end: [2, 8],
+                        clue: "Root cause category for weak documentation or insufficient medical necessity support.",
+                        hint: "8 letters"
+                    },
+                    {
+                        word: "CODING",
+                        start: [4, 3],
+                        end: [4, 8],
+                        clue: "Root cause category involving CPT, ICD-10, modifier, or claim code mistakes.",
+                        hint: "6 letters"
+                    },
+                    {
+                        word: "PROCESS",
+                        start: [6, 0],
+                        end: [6, 6],
+                        clue: "Root cause category where the right information exists but the workflow step is missed.",
+                        hint: "7 letters"
+                    },
+                    {
+                        word: "TRACKER",
+                        start: [8, 2],
+                        end: [8, 8],
+                        clue: "The denial management tool used in Calc to log, sort, and analyze denials.",
+                        hint: "7 letters"
+                    }
+                ]
+            }
+        };
+
+        const gridEl = document.getElementById("grid");
+        const lineLayerEl = document.getElementById("line-layer");
+        const scoreTextEl = document.getElementById("score-text");
+        const messageEl = document.getElementById("message");
+        const cluesEl = document.getElementById("clues");
+        const lessonPickerEl = document.getElementById("lesson-picker");
+
+        let currentLessonKey = "lesson1";
+        let currentLesson = null;
+        let isDragging = false;
+        let startCoord = null;
+        let foundCount = 0;
+
+        function coordKey(row, col) {
+            return `${row},${col}`;
+        }
+
+        function getGridSize() {
+            return currentLesson.grid.length;
+        }
+
+        function getStep(start, end) {
+            const rowDiff = end[0] - start[0];
+            const colDiff = end[1] - start[1];
+            const rowStep = rowDiff === 0 ? 0 : rowDiff / Math.abs(rowDiff);
+            const colStep = colDiff === 0 ? 0 : colDiff / Math.abs(colDiff);
+
+            if (rowDiff !== 0 && colDiff !== 0 && Math.abs(rowDiff) !== Math.abs(colDiff)) {
+                return null;
+            }
+
+            return [rowStep, colStep];
+        }
+
+        function buildPath(start, end) {
+            const step = getStep(start, end);
+            if (!step) return [];
+
+            const limit = getGridSize();
+            const path = [];
+            let row = start[0];
+            let col = start[1];
+            path.push(coordKey(row, col));
+
+            while (row !== end[0] || col !== end[1]) {
+                row += step[0];
+                col += step[1];
+
+                if (row < 0 || row >= limit || col < 0 || col >= limit) return [];
+                path.push(coordKey(row, col));
+            }
+
+            return path;
+        }
+
+        function clearActiveSelection() {
+            document.querySelectorAll(".cell.active").forEach((cell) => {
+                cell.classList.remove("active");
+            });
+        }
+
+        function paintActivePath(path) {
+            clearActiveSelection();
+            path.forEach((coord) => {
+                const cell = document.querySelector(`[data-coord="${coord}"]`);
+                if (cell && !cell.classList.contains("found")) {
+                    cell.classList.add("active");
+                }
+            });
+        }
+
+        function renderLessonPicker() {
+            lessonPickerEl.innerHTML = "";
+
+            Object.entries(lessons).forEach(([key, lesson]) => {
+                const button = document.createElement("button");
+                button.className = `lesson-btn ${key === currentLessonKey ? "active" : ""}`;
+                button.textContent = lesson.label;
+                button.addEventListener("click", () => switchLesson(key));
+                lessonPickerEl.appendChild(button);
+            });
+        }
+
+        function renderClues() {
+            cluesEl.innerHTML = "";
+
+            currentLesson.words.forEach((item, index) => {
+                const clue = document.createElement("div");
+                clue.className = "clue";
+                clue.id = `clue-${index}`;
+                clue.innerHTML = `
+                    <strong>${index + 1}.</strong> ${item.clue}
+                    <div class="hint">Hint: ${item.hint}</div>
+                `;
+                cluesEl.appendChild(clue);
+            });
+        }
+
+        function createGrid() {
+            const size = getGridSize();
+            gridEl.innerHTML = "";
+            gridEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+            gridEl.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+            lineLayerEl.innerHTML = "";
+            lineLayerEl.setAttribute("viewBox", `0 0 ${size * 10} ${size * 10}`);
+
+            for (let row = 0; row < size; row += 1) {
+                for (let col = 0; col < size; col += 1) {
+                    const cell = document.createElement("div");
+                    cell.className = "cell";
+                    cell.textContent = currentLesson.grid[row][col];
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.dataset.coord = coordKey(row, col);
+                    cell.addEventListener("pointerdown", handlePointerDown);
+                    cell.addEventListener("pointerenter", handlePointerEnter);
+                    cell.addEventListener("pointerup", handlePointerUp);
+                    gridEl.appendChild(cell);
+                }
+            }
+        }
+
+        function handlePointerDown(event) {
+            const cell = event.currentTarget;
+            if (cell.classList.contains("found")) return;
+
+            isDragging = true;
+            startCoord = [Number(cell.dataset.row), Number(cell.dataset.col)];
+            paintActivePath([cell.dataset.coord]);
+            messageEl.textContent = "";
+        }
+
+        function handlePointerEnter(event) {
+            if (!isDragging || !startCoord) return;
+            const cell = event.currentTarget;
+            const endCoord = [Number(cell.dataset.row), Number(cell.dataset.col)];
+            const path = buildPath(startCoord, endCoord);
+            paintActivePath(path);
+        }
+
+        function handlePointerUp(event) {
+            if (!isDragging || !startCoord) return;
+            const cell = event.currentTarget;
+            const endCoord = [Number(cell.dataset.row), Number(cell.dataset.col)];
+            const attemptedPath = buildPath(startCoord, endCoord);
+            checkMatch(attemptedPath);
+            isDragging = false;
+            startCoord = null;
+        }
+
+        function samePath(pathA, pathB) {
+            if (pathA.length !== pathB.length) return false;
+            return pathA.every((coord, index) => coord === pathB[index]);
+        }
+
+        function reversePath(path) {
+            return [...path].reverse();
+        }
+
+        function drawLine(start, end) {
+            const size = getGridSize();
+            const cellSize = 100 / size;
+            const startX = start[1] * cellSize + cellSize / 2;
+            const startY = start[0] * cellSize + cellSize / 2;
+            const endX = end[1] * cellSize + cellSize / 2;
+            const endY = end[0] * cellSize + cellSize / 2;
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute("x1", startX);
+            line.setAttribute("y1", startY);
+            line.setAttribute("x2", endX);
+            line.setAttribute("y2", endY);
+            lineLayerEl.appendChild(line);
+        }
+
+        function markFound(match, index) {
+            const targetPath = buildPath(match.start, match.end);
+            targetPath.forEach((coord) => {
+                const cell = document.querySelector(`[data-coord="${coord}"]`);
+                if (cell) {
+                    cell.classList.remove("active");
+                    cell.classList.add("found");
+                }
+            });
+
+            drawLine(match.start, match.end);
+            match.found = true;
+            foundCount += 1;
+            document.getElementById(`clue-${index}`).classList.add("done");
+            scoreTextEl.textContent = `Words Found: ${foundCount} / ${currentLesson.words.length}`;
+
+            if (foundCount === currentLesson.words.length) {
+                messageEl.textContent = "Excellent. You found every answer in this lesson.";
+            } else {
+                messageEl.textContent = `Correct: ${match.word}`;
+            }
+        }
+
+        function checkMatch(path) {
+            if (!path.length) {
+                clearActiveSelection();
+                messageEl.textContent = "Choose a straight line across the puzzle.";
+                return;
+            }
+
+            let matchedIndex = -1;
+            const match = currentLesson.words.find((item, index) => {
+                if (item.found) return false;
+                const targetPath = buildPath(item.start, item.end);
+                const matched = samePath(path, targetPath) || samePath(path, reversePath(targetPath));
+                if (matched) matchedIndex = index;
+                return matched;
+            });
+
+            if (match) {
+                markFound(match, matchedIndex);
+            } else {
+                clearActiveSelection();
+                messageEl.textContent = "That selection does not match one of the answers.";
+            }
+        }
+
+        function resetGame() {
+            currentLesson.words.forEach((item) => {
+                item.found = false;
+            });
+            foundCount = 0;
+            isDragging = false;
+            startCoord = null;
+            messageEl.textContent = "";
+            scoreTextEl.textContent = `Words Found: 0 / ${currentLesson.words.length}`;
+            document.getElementById("score-heading").textContent = `Find all ${currentLesson.words.length} answers`;
+            renderClues();
+            createGrid();
+        }
+
+        function switchLesson(key) {
+            currentLessonKey = key;
+            currentLesson = structuredClone(lessons[key]);
+            document.getElementById("lesson-label").textContent = currentLesson.label;
+            document.getElementById("game-title").textContent = currentLesson.title;
+            document.getElementById("game-description").textContent = currentLesson.description;
+            document.getElementById("topic-pill").textContent = `Topic: ${currentLesson.topic}`;
+            renderLessonPicker();
+            resetGame();
+        }
+
+        document.getElementById("reset-game").addEventListener("click", resetGame);
+        document.getElementById("clear-selection").addEventListener("click", () => {
+            isDragging = false;
+            startCoord = null;
+            clearActiveSelection();
+            messageEl.textContent = "Selection cleared.";
+        });
+
+        document.addEventListener("pointerup", () => {
+            if (isDragging) {
+                isDragging = false;
+                startCoord = null;
+                clearActiveSelection();
+            }
+        });
+
+        switchLesson("lesson1");
+    </script>
+</body>
+</html>
